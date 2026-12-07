@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4b2e24">
+  <title>The Baking Lab | Recipe Manager</title>
+  <style>
+    :root {
+      --ink:#30241f; --muted:#75665f; --cream:#fbf7f0; --paper:#fffdf9;
+      --cocoa:#4b2e24; --cocoa2:#684638; --caramel:#c58b4b; --line:#e9ded1;
+      --green:#496b50; --green-bg:#eaf2e9; --shadow:0 8px 28px rgba(65,43,31,.08);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    header { background:linear-gradient(120deg,#3d261e,#76503b); color:#fffaf3; padding:28px 20px 24px; }
+    .wrap { width:min(1120px,calc(100% - 32px)); margin:auto; }
+    .brandline { display:flex; align-items:center; gap:12px; }
+    .mark { width:46px;height:46px;border-radius:14px;background:#f3dfc4;color:var(--cocoa);display:grid;place-items:center;font-size:25px; }
+    h1 { font-family:Georgia,serif;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.05;margin:0; }
+    .tagline { margin:8px 0 0 58px;color:#f0dfd1;font-size:.95rem; }
+    nav { display:flex; gap:8px; flex-wrap:wrap; margin-top:22px; }
+    button,select,input { font:inherit; }
+    .tab { border:1px solid rgba(255,255,255,.35);background:transparent;color:white;padding:9px 15px;border-radius:999px;cursor:pointer; }
+    .tab.active { background:#fff8ee;color:var(--cocoa);border-color:#fff8ee;font-weight:700; }
+    main { padding:26px 0 50px; }
+    .intro { display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:18px; }
+    h2 { font-family:Georgia,serif;font-size:1.7rem;margin:0 0 4px; }
+    .sub { color:var(--muted);margin:0; }
+    .controls { display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 20px; }
+    input[type=search],select { border:1px solid var(--line);background:white;border-radius:11px;padding:11px 13px;color:var(--ink); }
+    input[type=search] { flex:1;min-width:210px; }
+    .grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px; }
+    .card,.panel { background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow); }
+    .card { padding:18px;display:flex;flex-direction:column;gap:10px; }
+    .card h3 { font:700 1.25rem Georgia,serif;margin:0; }
+    .meta { color:var(--muted);font-size:.9rem; }
+    .chips { display:flex;gap:7px;flex-wrap:wrap; }
+    .pill { display:inline-block;border-radius:999px;padding:4px 9px;background:#f2e8dc;color:#694b39;font-size:.78rem;font-weight:700; }
+    .pill.locked { background:var(--green-bg);color:var(--green); }
+    .card-actions { display:flex;gap:9px;align-items:center;margin-top:auto;padding-top:7px; }
+    .primary,.secondary,.smallbtn { border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:650; }
+    .primary { background:var(--cocoa);color:white; }
+    .primary:hover { background:var(--cocoa2); }
+    .secondary,.smallbtn { background:#f1e8df;color:var(--cocoa); }
+    .smallbtn { padding:7px 10px;font-size:.88rem; }
+    .selectrow { display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem;margin-left:auto; }
+    .panel { padding:22px; }
+    .hidden { display:none!important; }
+    .recipe-head { display:flex;justify-content:space-between;gap:16px;align-items:start;flex-wrap:wrap; }
+    .recipe-head h2 { margin-bottom:8px; }
+    .recipe-columns { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;margin-top:20px; }
+    h3.section { font:700 1.15rem Georgia,serif;border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 12px; }
+    ul.ingredients,ol.steps { padding-left:22px;margin:0; }
+    li { margin:0 0 9px; }
+    .note { background:#f8f0e6;border-left:4px solid var(--caramel);padding:12px 14px;border-radius:8px;margin-top:16px;color:#604936; }
+    .variant { border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff; }
+    .variant strong { display:block;margin-bottom:3px; }
+    .shop-list { list-style:none;padding:0;margin:12px 0; }
+    .shop-list li { display:flex;align-items:flex-start;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);margin:0; }
+    .shop-list input { margin-top:5px;accent-color:var(--green); }
+    .shop-list label { flex:1; }
+    .shop-list input:checked + label { color:#8a817b;text-decoration:line-through; }
+    .shop-actions { display:flex;gap:9px;flex-wrap:wrap;margin-top:16px; }
+    .empty { padding:30px;text-align:center;color:var(--muted); }
+    footer { color:var(--muted);text-align:center;padding:22px;font-size:.85rem; }
+    @media(max-width:700px) {
+      .recipe-columns { grid-template-columns:1fr; }
+      .intro { align-items:start;flex-direction:column; }
+      .tagline { margin-left:0; }
+      .wrap { width:min(100% - 24px,1120px); }
+      .panel { padding:16px; }
+    }
+    @media print {
+      header,nav,.controls,.card-actions,.shop-actions,.no-print,footer { display:none!important; }
+      body { background:white; }
+      main { padding:0; }
+      .panel,.card { box-shadow:none;border:0; }
+      .recipe-columns { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brandline"><div class="mark">🧁</div><h1>The Baking Lab</h1></div>
+    <p class="tagline">Your personal recipe collection, testing notebook, and shopping list.</p>
+    <nav aria-label="Main navigation">
+      <button class="tab active" data-view="library">Recipe Library</button>
+      <button class="tab" data-view="shopping">Shopping List <span id="selected-count"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="library-view">
+    <div class="intro">
+      <div><h2>Recipe Library</h2><p class="sub">Browse your recipes or select several to build a combined shopping list.</p></div>
+      <span class="pill locked">LOCKED recipes preserved</span>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search recipes or ingredients…" aria-label="Search recipes">
+      <select id="category" aria-label="Filter by category">
+        <option value="all">All categories</option>
+        <option value="Cookies">Cookies</option>
+        <option value="Cakes">Cakes</option>
+        <option value="Icing & Frostings">Icing & Frostings</option>
+        <option value="Donuts & Pastries">Donuts & Pastries</option>
+        <option value="Breads & Rolls">Breads & Rolls</option>
+        <option value="Fillings & Toppings">Fillings & Toppings</option>
+      </select>
+    </div>
+    <div id="recipe-grid" class="grid"></div>
+  </section>
+
+  <section id="detail-view" class="hidden">
+    <div class="no-print" style="margin-bottom:14px"><button class="secondary" id="back-button">← Back to recipes</button></div>
+    <article id="recipe-detail" class="panel"></article>
+  </section>
+
+  <section id="shopping-view" class="hidden">
+    <div class="intro"><div><h2>Shopping List</h2><p class="sub">Ingredients from the recipes you selected.</p></div></div>
+    <div id="shopping-panel" class="panel"></div>
+  </section>
+</main>
+
+<footer>The Baking Lab · First version · Recipe data is stored in this page for now.</footer>
+
+<script>
+/*
+  FIRST VERSION NOTES
+  - This is a static GitHub Pages version. It does not connect to Firebase yet.
+  - Recipe data is defined below in the RECIPES array.
+  - Shopping list checkmarks are kept in this browser only.
+  - Keep a copy of this file before editing it. LOCKED recipe details should only
+    be changed when you intentionally create a new recipe version.
+*/
+const RECIPES = [
+  {
+    id: "pumpkin-snickerdoodles-v1",
+    name: "Pumpkin Snickerdoodles",
+    category: "Cookies",
+    status: "LOCKED",
+    version: "Version 1.0",
+    yield: "Yield depends on portion size; portion 2 tablespoons per cookie",
+    portion: "2 tablespoons dough per cookie",
+    oven: "350°F · Regular Bake · Center rack · 14 minutes",
+    cooling: "Cool 5 minutes on the baking sheet, then transfer to a wire rack.",
+    storage: "Store in an airtight container once completely cool.",
+    description: "Soft, cake-like pumpkin cookies with a cinnamon-sugar coating.",
+    ingredients: [
+      {name:"All-purpose flour",qty:3.25,unit:"cups",display:"3¼ cups"},
+      {name:"Cornstarch",qty:3.5,unit:"tsp",display:"3½ tsp"},
+      {name:"Cream of tartar",qty:1,unit:"tsp",display:"1 tsp"},
+      {name:"Baking soda",qty:1,unit:"tsp",display:"1 tsp"},
+      {name:"Baking powder",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Salt",qty:0.625,unit:"tsp",display:"⅝ tsp"},
+      {name:"Ground cinnamon",qty:1.5,unit:"tsp",display:"1½ tsp"},
+      {name:"Ground ginger",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Ground nutmeg",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Allspice",qty:0.25,unit:"tsp",display:"¼ tsp"},
+      {name:"Butter, softened",qty:1,unit:"cup",display:"1 cup (2 sticks)"},
+      {name:"Granulated sugar",qty:1,unit:"cup",display:"1 cup"},
+      {name:"Brown sugar",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Egg yolk",qty:1,unit:"large",display:"1 large"},
+      {name:"Pumpkin puree",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Vanilla extract",qty:1.5,unit:"tsp",display:"1½ tsp"},
+      {name:"Granulated sugar",qty:0.25,unit:"cup",display:"¼ cup (coating)"},
+      {name:"Ground cinnamon",qty:1.5,unit:"tsp",display:"1½ tsp (coating)"}
+    ],
+    steps: [
+      "Whisk together the flour, cornstarch, cream of tartar, baking soda, baking powder, salt, cinnamon, ginger, nutmeg, and allspice.",
+      "Using an electric mixer, cream the softened butter, granulated sugar, and brown sugar just until combined.",
+      "Mix in the egg yolk, then the pumpkin puree and vanilla.",
+      "With the mixer on low, slowly add the dry ingredients and mix just until combined.",
+      "Divide the dough in half in a bowl, cover with plastic wrap, and chill for 45 minutes.",
+      "During the last 10 minutes of chilling, preheat the oven to 350°F.",
+      "Whisk together the ¼ cup sugar and 1½ teaspoons cinnamon for the coating.",
+      "Scoop 2 even tablespoons of dough, roll into a ball, and coat in the cinnamon sugar.",
+      "Place cookies about 2 inches apart on the baking sheet. Bake using the locked oven settings below."
+    ],
+    notes: "LOCKED result in the user's new GE oven: 350°F Regular Bake, center rack, 14 minutes, 6 cookies per sheet. The 12- and 13-minute batches looked less done initially but had the same cooled interior; 14 minutes was confirmed as the winner with the desired soft, cake-like center and edges that were not dry."
+  },
+  {
+    id: "chocolate-cake-cookies-base-v1",
+    name: "Hershey’s-Style Chocolate Cake Cookies — No Chips",
+    category: "Cookies",
+    status: "LOCKED",
+    version: "Base recipe · Version 1.0",
+    yield: "Approximately 24–30 cookies",
+    portion: "1½–2 tablespoons dough per cookie",
+    oven: "350°F · Regular Bake · Center rack · 9 minutes (previously tested baseline)",
+    cooling: "Cool 5 minutes on the baking sheet, then transfer to a wire rack.",
+    storage: "Store in an airtight container once completely cool.",
+    description: "The original soft chocolate cake-style cookie, without mix-ins.",
+    ingredients: [
+      {name:"All-purpose flour",qty:2,unit:"cups",display:"2 cups"},
+      {name:"HERSHEY’S cocoa powder",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Granulated sugar",qty:1.5,unit:"cups",display:"1½ cups"},
+      {name:"Baking soda",qty:1.5,unit:"tsp",display:"1½ tsp"},
+      {name:"Baking powder",qty:1,unit:"tsp",display:"1 tsp"},
+      {name:"Salt",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Eggs",qty:2,unit:"large",display:"2 large"},
+      {name:"Butter, melted and cooled",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Vanilla extract",qty:2,unit:"tsp",display:"2 tsp"},
+      {name:"Milk",qty:0.25,unit:"cup",display:"¼ cup (start with 2 Tbsp; add as needed)"}
+    ],
+    steps: [
+      "Preheat the oven to 350°F.",
+      "In a bowl, whisk together the flour, HERSHEY’S cocoa, sugar, baking soda, baking powder, and salt.",
+      "In a separate bowl, mix the eggs, melted and cooled butter, and vanilla.",
+      "Combine the wet and dry ingredients. Add the milk gradually, starting with 2 tablespoons, until you have a thick, scoopable dough.",
+      "Scoop 1½–2 tablespoons of dough per cookie and place on a prepared baking sheet with room to spread.",
+      "Bake for 9 minutes. Cool on the baking sheet for 5 minutes, then transfer to a wire rack."
+    ],
+    notes: "This is the original no-chip version. The 9-minute bake was the previously tested baseline. The mini-morsel and peanut-butter-chip versions are listed separately."
+  },
+  {
+    id: "chocolate-cake-cookies-morsels-v1",
+    name: "Hershey’s-Style Chocolate Cake Cookies — Mini Morsels",
+    category: "Cookies",
+    status: "LOCKED",
+    version: "Chocolate-morsel variation",
+    yield: "Approximately 24–30 cookies",
+    portion: "1½–2 tablespoons dough per cookie",
+    oven: "350°F · Regular Bake · Center rack · 10 minutes",
+    cooling: "Cool 5 minutes on the baking sheet, then transfer to a wire rack.",
+    storage: "Store in an airtight container once completely cool.",
+    description: "The original chocolate cake cookie with mini chocolate morsels.",
+    ingredients: [
+      {name:"All-purpose flour",qty:2,unit:"cups",display:"2 cups"},
+      {name:"HERSHEY’S cocoa powder",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Granulated sugar",qty:1.5,unit:"cups",display:"1½ cups"},
+      {name:"Baking soda",qty:1.5,unit:"tsp",display:"1½ tsp"},
+      {name:"Baking powder",qty:1,unit:"tsp",display:"1 tsp"},
+      {name:"Salt",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Eggs",qty:2,unit:"large",display:"2 large"},
+      {name:"Butter, melted and cooled",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Vanilla extract",qty:2,unit:"tsp",display:"2 tsp"},
+      {name:"Milk",qty:0.25,unit:"cup",display:"¼ cup (start with 2 Tbsp; add as needed)"},
+      {name:"Mini chocolate morsels",qty:0.5,unit:"cup",display:"½ cup"}
+    ],
+    steps: [
+      "Preheat the oven to 350°F.",
+      "In a bowl, whisk together the flour, HERSHEY’S cocoa, sugar, baking soda, baking powder, and salt.",
+      "In a separate bowl, mix the eggs, melted and cooled butter, and vanilla.",
+      "Combine the wet and dry ingredients. Add the milk gradually, starting with 2 tablespoons, until you have a thick, scoopable dough.",
+      "Fold in ½ cup mini chocolate morsels.",
+      "Scoop 1½–2 tablespoons of dough per cookie and place on a prepared baking sheet with room to spread.",
+      "Bake for 10 minutes. Cool on the baking sheet for 5 minutes, then transfer to a wire rack."
+    ],
+    notes: "The base batter is unchanged. The mini-morsel version uses the original tested bake time of 10 minutes in the user's new GE oven."
+  },
+  {
+    id: "chocolate-cake-cookies-pb-v1",
+    name: "Hershey’s-Style Chocolate Cake Cookies — Peanut Butter Chips",
+    category: "Cookies",
+    status: "TESTED",
+    version: "Peanut-butter-chip variation",
+    yield: "Approximately 24–30 cookies",
+    portion: "1½–2 tablespoons dough per cookie",
+    oven: "350°F · Regular Bake · Center rack · 11 minutes",
+    cooling: "Cool 5 minutes on the baking sheet, then transfer to a wire rack.",
+    storage: "Store in an airtight container once completely cool.",
+    description: "The same chocolate cake cookie batter with regular-size peanut butter chips.",
+    ingredients: [
+      {name:"All-purpose flour",qty:2,unit:"cups",display:"2 cups"},
+      {name:"HERSHEY’S cocoa powder",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Granulated sugar",qty:1.5,unit:"cups",display:"1½ cups"},
+      {name:"Baking soda",qty:1.5,unit:"tsp",display:"1½ tsp"},
+      {name:"Baking powder",qty:1,unit:"tsp",display:"1 tsp"},
+      {name:"Salt",qty:0.5,unit:"tsp",display:"½ tsp"},
+      {name:"Eggs",qty:2,unit:"large",display:"2 large"},
+      {name:"Butter, melted and cooled",qty:0.75,unit:"cup",display:"¾ cup"},
+      {name:"Vanilla extract",qty:2,unit:"tsp",display:"2 tsp"},
+      {name:"Milk",qty:0.25,unit:"cup",display:"¼ cup (start with 2 Tbsp; add as needed)"},
+      {name:"Regular-size peanut butter chips",qty:0.5,unit:"cup",display:"½ cup"}
+    ],
+    steps: [
+      "Preheat the oven to 350°F.",
+      "In a bowl, whisk together the flour, HERSHEY’S cocoa, sugar, baking soda, baking powder, and salt.",
+      "In a separate bowl, mix the eggs, melted and cooled butter, and vanilla.",
+      "Combine the wet and dry ingredients. Add the milk gradually, starting with 2 tablespoons, until you have a thick, scoopable dough.",
+      "Fold in ½ cup regular-size peanut butter chips. Keep the base batter unchanged.",
+      "Scoop 1½–2 tablespoons of dough per cookie and place on a prepared baking sheet with room to spread.",
+      "Bake for 11 minutes. Cool on the baking sheet for 5 minutes, then transfer to a wire rack."
+    ],
+    notes: "The base batter, scoop size, and 350°F temperature stay unchanged. Nine minutes was underbaked; 11 minutes produced the desired soft, chewy texture in the user's new GE oven."
+  }
+];
+
+let selectedRecipes = new Set();
+let currentRecipe = null;
+
+const $ = (id) => document.getElementById(id);
+const grid = $("recipe-grid");
+
+function showView(view) {
+  $("library-view").classList.toggle("hidden", view !== "library");
+  $("detail-view").classList.toggle("hidden", view !== "detail");
+  $("shopping-view").classList.toggle("hidden", view !== "shopping");
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === (view === "detail" ? "library" : view)));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function updateSelectedCount() {
+  $("selected-count").textContent = selectedRecipes.size ? `(${selectedRecipes.size})` : "";
+}
+function renderLibrary() {
+  const q = $("search").value.trim().toLowerCase();
+  const category = $("category").value;
+  const found = RECIPES.filter(r => {
+    const haystack = [r.name,r.category,r.description,...r.ingredients.map(i=>i.name)].join(" ").toLowerCase();
+    return (category === "all" || r.category === category) && haystack.includes(q);
+  });
+  grid.innerHTML = found.map(r => `
+    <article class="card">
+      <div class="chips"><span class="pill">${escapeHtml(r.category)}</span><span class="pill ${r.status==="LOCKED"?"locked":""}">${escapeHtml(r.status)}</span></div>
+      <h3>${escapeHtml(r.name)}</h3>
+      <div class="meta">${escapeHtml(r.version)} · ${escapeHtml(r.yield)}</div>
+      <p>${escapeHtml(r.description)}</p>
+      <div class="meta">${escapeHtml(r.oven)}</div>
+      <div class="card-actions">
+        <button class="primary" data-open="${r.id}">View recipe</button>
+        <label class="selectrow"><input type="checkbox" data-select="${r.id}" ${selectedRecipes.has(r.id)?"checked":""}> Add to list</label>
+      </div>
+    </article>`).join("");
+  if (!found.length) grid.innerHTML = `<div class="empty">No recipes match that search.</div>`;
+}
+function renderDetail(recipe) {
+  currentRecipe = recipe;
+  const variants = recipe.variants ? `
+    <div style="margin-top:20px"><h3 class="section">Tested variations</h3>
+      ${recipe.variants.map(v=>`<div class="variant"><strong>${escapeHtml(v.name)} · ${escapeHtml(v.time)}</strong><span>${escapeHtml(v.detail)}</span></div>`).join("")}
+    </div>` : "";
+  $("recipe-detail").innerHTML = `
+    <div class="recipe-head">
+      <div><div class="chips"><span class="pill">${escapeHtml(recipe.category)}</span><span class="pill locked">${escapeHtml(recipe.status)}</span></div>
+        <h2>${escapeHtml(recipe.name)}</h2><p class="sub">${escapeHtml(recipe.description)}</p></div>
+      <button class="secondary no-print" onclick="window.print()">Print recipe</button>
+    </div>
+    <p><strong>Yield:</strong> ${escapeHtml(recipe.yield)}<br><strong>Portion:</strong> ${escapeHtml(recipe.portion)}<br><strong>Oven:</strong> ${escapeHtml(recipe.oven)}</p>
+    <div class="recipe-columns">
+      <section><h3 class="section">Ingredients</h3><ul class="ingredients">${recipe.ingredients.map(i=>`<li><strong>${escapeHtml(i.display)}</strong> ${escapeHtml(i.name)}</li>`).join("")}</ul></section>
+      <section><h3 class="section">Instructions</h3><ol class="steps">${recipe.steps.map(s=>`<li>${escapeHtml(s)}</li>`).join("")}</ol></section>
+    </div>
+    ${variants}
+    <div class="note"><strong>Cooling:</strong> ${escapeHtml(recipe.cooling)}<br><strong>Storage:</strong> ${escapeHtml(recipe.storage)}<br><br>${escapeHtml(recipe.notes || "")}</div>
+    <div class="no-print" style="margin-top:16px"><button class="secondary" id="add-current">Add this recipe to shopping list</button></div>`;
+  $("add-current").addEventListener("click",()=>{selectedRecipes.add(recipe.id);updateSelectedCount();showShopping();});
+  showView("detail");
+}
+function showShopping() {
+  const chosen = RECIPES.filter(r=>selectedRecipes.has(r.id));
+  if (!chosen.length) {
+    $("shopping-panel").innerHTML = `<div class="empty">No recipes selected yet. Go to Recipe Library and choose “Add to list” on one or more recipes.</div>`;
+    showView("shopping"); return;
+  }
+  // Combine matching ingredients when their units match. Non-matching units stay as separate lines.
+  const combined = new Map();
+  chosen.forEach(recipe => recipe.ingredients.forEach(item => {
+    const key = `${item.name.toLowerCase()}|${item.unit}`;
+    if (!combined.has(key)) combined.set(key,{name:item.name,unit:item.unit,qty:0,displays:[]});
+    const entry=combined.get(key); entry.qty += item.qty; entry.displays.push(item.display);
+  }));
+  const items = [...combined.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  $("shopping-panel").innerHTML = `
+    <p><strong>Recipes selected:</strong> ${chosen.map(r=>escapeHtml(r.name)).join(" · ")}</p>
+    <ul class="shop-list">${items.map((item,index)=>`<li><input type="checkbox" id="shop-${index}"><label for="shop-${index}"><strong>${formatQty(item.qty)} ${escapeHtml(item.unit)}</strong> ${escapeHtml(item.name)}</label></li>`).join("")}</ul>
+    <div class="shop-actions no-print"><button class="primary" onclick="window.print()">Print shopping list</button><button class="secondary" id="clear-checked">Clear checkmarks</button><button class="secondary" id="clear-selection">Clear selected recipes</button></div>
+    <p class="meta">Matching ingredients with the same unit are combined. Ingredients measured in different units are kept separate. Review package sizes and pantry supplies before shopping.</p>`;
+  $("clear-checked").addEventListener("click",()=>document.querySelectorAll(".shop-list input").forEach(c=>c.checked=false));
+  $("clear-selection").addEventListener("click",()=>{selectedRecipes.clear();updateSelectedCount();renderLibrary();showShopping();});
+  showView("shopping");
+}
+function formatQty(n) {
+  const whole=Math.floor(n+1e-8), frac=n-whole;
+  const fractions=[[1/8,"⅛"],[1/4,"¼"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[3/4,"¾"],[7/8,"⅞"]];
+  let nearest=fractions.reduce((best,x)=>Math.abs(x[0]-frac)<Math.abs(best[0]-frac)?x:best,[0,""]);
+  if (Math.abs(nearest[0]-frac)<0.025) return whole ? `${whole}${nearest[1]}` : nearest[1];
+  return Number(n.toFixed(2)).toString();
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>b.dataset.view==="shopping"?showShopping():showView("library")));
+$("search").addEventListener("input",renderLibrary);
+$("category").addEventListener("change",renderLibrary);
+$("back-button").addEventListener("click",()=>showView("library"));
+grid.addEventListener("click",e=>{
+  const open=e.target.closest("[data-open]");
+  if(open){const recipe=RECIPES.find(r=>r.id===open.dataset.open);if(recipe)renderDetail(recipe);}
+  const check=e.target.closest("[data-select]");
+  if(check){if(check.checked)selectedRecipes.add(check.dataset.select);else selectedRecipes.delete(check.dataset.select);updateSelectedCount();}
+});
+renderLibrary();
+updateSelectedCount();
+</script>
+</body>
+</html>
